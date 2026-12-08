@@ -205,8 +205,12 @@ void C2NodeImpl::getInputBufferParams(IAidlNode::InputBufferParams *params) {
     // WORKAROUND: having more slots improve performance while consuming
     // more memory. This is a temporary workaround to reduce memory for
     // larger-than-4K scenario.
-    if (mWidth * mHeight > 4096 * 2340) {
-        std::shared_ptr<Codec2Client::Component> comp = mComp.lock();
+    std::shared_ptr<Codec2Client::Component> comp = mComp.lock();
+    if (comp && comp->getName() == "c2.v4l2.avc.encoder") {
+        // The V4L2 encoder has two input blocks. Keep two more slots for the producer.
+        params->bufferCountActual = 4;
+        ALOGD("V4L2 AVC input surface uses %d buffers", params->bufferCountActual);
+    } else if (mWidth * mHeight > 4096 * 2340) {
         C2PortActualDelayTuning::input inputDelay(0);
         C2ActualPipelineDelayTuning pipelineDelay(0);
         c2_status_t c2err = C2_NOT_FOUND;
